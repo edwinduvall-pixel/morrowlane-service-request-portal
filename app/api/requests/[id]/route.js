@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { updateSeedRequestStatus } from "../../../../lib/seed";
+import { getSupabase, TABLE } from "../../../../lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +35,14 @@ export async function PATCH(request, { params }) {
       );
     }
 
-    const updated = await updateSeedRequestStatus(id, status);
+    const { data: updated, error } = await getSupabase()
+      .from(TABLE)
+      .update({ status })
+      .eq("id", id)
+      .select()
+      .maybeSingle();
+    if (error) throw error;
+
     if (!updated) {
       return NextResponse.json(
         { error: "No request found with id " + id + "." },

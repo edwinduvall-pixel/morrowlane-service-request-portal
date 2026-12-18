@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadSeedRequests } from "../../../lib/seed";
+import { fetchAllRequests } from "../../../lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ function monthKey(dateString) {
 // GET /api/summary — counts for the three tiles.
 export async function GET() {
   try {
-    const requests = await loadSeedRequests();
+    const requests = await fetchAllRequests();
 
     const open = requests.filter((r) => r.status !== "Complete");
     const urgentOpen = open.filter((r) => r.priority === "Urgent");

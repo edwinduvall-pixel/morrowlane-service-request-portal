@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
-import { loadSeedRequests, sortNewestFirst, toCsvField } from "../../../lib/seed";
+import { fetchAllRequests } from "../../../lib/supabase";
+
+// Quote a value for CSV if it contains a comma, quote, or line break.
+function toCsvField(value) {
+  const text = String(value ?? "");
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +22,7 @@ const EXPORT_COLUMNS = [
 // GET /api/export — every request, newest first, as a downloadable CSV file.
 export async function GET() {
   try {
-    const requests = sortNewestFirst(await loadSeedRequests());
+    const requests = await fetchAllRequests();
 
     const lines = [EXPORT_COLUMNS.join(",")].concat(
       requests.map((r) => EXPORT_COLUMNS.map((column) => toCsvField(r[column])).join(","))

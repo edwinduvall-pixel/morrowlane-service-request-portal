@@ -1,12 +1,16 @@
 import { NextResponse } from "next/server";
-import { loadSeedRequests, sortNewestFirst, appendSeedRequest } from "../../../lib/seed";
+import { getSupabase, fetchAllRequests, TABLE } from "../../../lib/supabase";
 
 export const dynamic = "force-dynamic";
+
+const LOCATIONS = ["Minneapolis", "Chicago", "Denver", "Austin"];
+const PRIORITIES = ["Low", "Medium", "High", "Urgent"];
+const MAX_DESCRIPTION = 500;
 
 // GET /api/requests — every request, newest first.
 export async function GET() {
   try {
-    const requests = sortNewestFirst(await loadSeedRequests());
+    const requests = await fetchAllRequests();
     return NextResponse.json({ requests }, { status: 200 });
   } catch (error) {
     console.error("GET /api/requests failed:", error);
@@ -16,10 +20,6 @@ export async function GET() {
     );
   }
 }
-
-const LOCATIONS = ["Minneapolis", "Chicago", "Denver", "Austin"];
-const PRIORITIES = ["Low", "Medium", "High", "Urgent"];
-const MAX_DESCRIPTION = 500;
 
 // Returns a plain-English error naming the problem field, or null if the fields are valid.
 function validate(fields) {
@@ -76,11 +76,12 @@ export async function POST(request) {
       return NextResponse.json({ error }, { status: 400 });
     }
 
-    const saved = await appendSeedRequest({
-      created_at: new Date().toISOString(),
-      ...fields,
-      status: "New",
-    });
+    const { data: saved, error: dbError } = await getSupabase()
+      .from(TABLE)
+      .insert({ ...fields, status: "New" })
+      .select()
+      .single();
+    if (dbError) throw dbError;
 
     return NextResponse.json({ request: saved }, { status: 201 });
   } catch (error) {
